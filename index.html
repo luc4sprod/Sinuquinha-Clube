@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sinuca do Clube</title>
+<link rel="stylesheet" href="css/style.css">
+<main id="menu">
+ <h1>Sinuca do Clube</h1>
+ <input type="text" id="name" placeholder="Seu nome" maxlength="14">
+ <button id="create">Criar sala</button>
+ <div class="row"><input type="text" id="code" placeholder="Código da sala"><button id="join">Entrar</button></div>
+ <button id="local">Jogar neste aparelho</button>
+ <button id="rank">Placar geral</button>
+ <p id="status" role="status"></p>
+</main>
+<main id="game" hidden>
+ <div id="top"><button id="back" aria-label="Voltar ao menu">☰</button><div id="p0" class="pl"></div><b id="score"></b><div id="p1" class="pl"></div></div>
+ <div id="hud" role="status"></div>
+<div id="play">
+ <canvas id="cv"></canvas>
+ <label title="Força: arraste e solte">💥<br><input class="v" id="power" type="range" min="0" max="100" value="0" aria-label="Força"></label>
+</div>
+<div class="bar">
+ <button id="left" aria-label="Girar taco à esquerda">◀</button>
+ <button id="right" aria-label="Girar taco à direita">▶</button>
+ <label>Puxada <input id="spin" type="range" min="-1" max="1" step=".25" value="0" style="width:90px"> Seguida</label>
+ <button id="again" hidden>Revanche</button>
+</div>
+</main>
+<dialog id="dlg"><div id="table"></div><form method="dialog"><button>Fechar</button></form></dialog>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js"></script>
+<script src="js/game.js"></script>
+</html>
