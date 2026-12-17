@@ -30,3 +30,4 @@ canvas{border-radius:14px;box-shadow:0 20px 45px #000e,0 0 30px #000a;max-height
 #spin b{left:26px;top:calc(26px + var(--y)*22px);width:12px;height:12px;border-radius:50%;background:#d8262c;box-shadow:0 0 8px #ff4b4b}
 #spin i{right:68px;top:calc(29px + var(--y)*22px);width:32px;height:6px;border-radius:3px;background:linear-gradient(90deg,#5a321c,#ead6a8 80%,#3a7bd5);box-shadow:0 3px 5px #000a;transform:rotate(calc(var(--y)*-12deg))}
 #spinTxt{min-width:7.5em}
+#girar[aria-pressed=true]{background:#1f6b45;box-shadow:0 0 12px #5fd39a88}
