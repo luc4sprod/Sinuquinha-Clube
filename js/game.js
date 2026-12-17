@@ -21,6 +21,7 @@ const left=t=>st.balls.filter(b=>b.n&&b.n!==8&&!b.in&&type(b.n)===t).length;
 const myTurn=()=>!moving&&st.winner===null&&(conn?st.turn===me:!room);
 
 function fire(s){
+ som(900,.05,.6);
  const c=st.balls[0];c.x=s.x;c.y=s.y;c.vx=s.vx;c.vy=s.vy;c.in=false;
  shot={first:null,potted:[],spin:s.spin,dx:s.vx,dy:s.vy,local:s.local};
  moving=true;st.hand=false;
@@ -31,9 +32,9 @@ function step(){
   b.x+=b.vx;b.y+=b.vy;
   const v=Math.sqrt(b.vx*b.vx+b.vy*b.vy),nv=Math.max(0,v*.9975-.0008),f=v?nv/v:0;
   b.vx*=f;b.vy*=f;
-  if(POCKETS.some(p=>(b.x-p[0])**2+(b.y-p[1])**2<26*26)){b.in=true;b.vx=b.vy=0;shot.potted.push(b.n);continue}
-  if(b.x<R||b.x>W-R){b.x=b.x<R?R:W-R;b.vx*=-.85}
-  if(b.y<R||b.y>H-R){b.y=b.y<R?R:H-R;b.vy*=-.85}
+  if(POCKETS.some(p=>(b.x-p[0])**2+(b.y-p[1])**2<26*26)){b.in=true;b.vx=b.vy=0;shot.potted.push(b.n);som(140,.25,.7);continue}
+  if(b.x<R||b.x>W-R){b.x=b.x<R?R:W-R;b.vx*=-.85;som(300,.06,Math.abs(b.vx)/5)}
+  if(b.y<R||b.y>H-R){b.y=b.y<R?R:H-R;b.vy*=-.85;som(300,.06,Math.abs(b.vy)/5)}
  }
  for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){
   const a=B[i],b=B[j];if(a.in||b.in)continue;
@@ -43,6 +44,7 @@ function step(){
   a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o;
   const p=((a.vx-b.vx)*nx+(a.vy-b.vy)*ny)*.98;
   if(p<=0)continue;
+  som(1800,.04,p/4);
   a.vx-=p*nx;a.vy-=p*ny;b.vx+=p*nx;b.vy+=p*ny;
   if(a.n===0&&shot.first===null){shot.first=b.n;a.vx+=shot.dx*shot.spin*.35;a.vy+=shot.dy*shot.spin*.35}
  }
@@ -90,9 +92,11 @@ function wire(c){
  c.on('close',()=>{conn=null;st.msg='Adversário desconectou';status(st.msg)});
 }
 function open(id,ready){
- peer?.destroy();conn=null;room=true;
+ peer?.destroy();conn=null;room=true;$('share').hidden=true;
  peer=id?new Peer(id):new Peer();
- peer.on('open',ready);
+ const me_peer=peer;
+ peer.once('open',ready);
+ peer.on('disconnected',()=>{if(!me_peer.destroyed)me_peer.reconnect()});
  peer.on('error',e=>{st.msg='Erro de conexão: '+e.type;status(st.msg)});
 }
 const PRE='sinuca-clube-';
@@ -101,7 +105,7 @@ $('create').onclick=()=>{
  me=0;st=newState();moving=false;pending=null;$('code').value=code;
  open(PRE+code,()=>{
   const link=location.href.split('#')[0]+'#'+code;
-  navigator.clipboard?.writeText(link).catch(()=>{});
+  invite=link;$('share').hidden=false;
   status('Aguardando adversário. Envie o código '+code);
  });
  peer.on('connection',c=>{if(conn&&conn.open)c.on('open',()=>c.close());else wire(c)});
@@ -116,7 +120,7 @@ $('again').onclick=()=>{
  st=newState(1-st.winner,st.names);send({t:'sync',state:st});
 };
 function leave(){
- peer?.destroy();peer=null;conn=null;room=false;me=0;moving=false;pending=null;st=newState();
+ peer?.destroy();peer=null;conn=null;$('share').hidden=true;room=false;me=0;moving=false;pending=null;st=newState();
 }
 $('local').onclick=()=>{leave();status('');show(true)};
 $('back').onclick=()=>{
@@ -225,6 +229,23 @@ const wins=i=>hist.filter(h=>h.a===st.names[i]&&h.b===st.names[1-i]).length;
 function set(id,t){const el=$(id);if(el.dataset.t!==t){el.dataset.t=t;el.innerText=t}}
 function show(game){$('menu').hidden=game;$('game').hidden=!game}
 function status(t){$('status').textContent=t}
+let invite='',ac,muted=load('mudo',false);
+addEventListener('pointerdown',()=>{ac??=new AudioContext();ac.resume()});
+function som(freq,dur,vol){
+ if(!ac||muted||vol<.02)return;
+ const o=ac.createOscillator(),a=ac.createGain(),t=ac.currentTime;
+ o.frequency.value=freq;
+ a.gain.setValueAtTime(Math.min(vol,1),t);
+ a.gain.exponentialRampToValueAtTime(.001,t+dur);
+ o.connect(a).connect(ac.destination);o.start(t);o.stop(t+dur);
+}
+const icon=()=>$('mute').textContent=muted?'🔇':'🔊';
+$('mute').onclick=()=>{muted=!muted;save('mudo',muted);icon()};
+icon();
+$('share').onclick=()=>{
+ if(navigator.share)navigator.share({title:'Sinuca do Clube',url:invite}).catch(()=>{});
+ else navigator.clipboard?.writeText(invite).then(()=>status('Link copiado'),()=>status(invite));
+};
 let last=0,acc=0;
 function loop(t){
  acc+=Math.min(100,t-last);last=t;
@@ -239,5 +260,5 @@ function loop(t){
  draw();requestAnimationFrame(loop);
 }
 st=newState();
-if(location.hash)$('code').value=location.hash.slice(1);
+if(location.hash){$('code').value=location.hash.slice(1);if(load('name',''))$('join').click()}
 requestAnimationFrame(loop);
