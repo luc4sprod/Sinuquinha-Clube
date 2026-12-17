@@ -193,7 +193,7 @@ const bg=document.createElement('canvas');bg.width=W+2*M;bg.height=H+2*M;
  const f=x.createRadialGradient(545,250,40,545,295,640);f.addColorStop(0,'#4aa36f');f.addColorStop(.45,'#248b53');f.addColorStop(1,'#145a36');
  x.fillStyle=f;x.fillRect(30,30,W+30,H+30);
  for(let i=0;i<9000;i++){x.fillStyle=i%2?'#ffffff0a':'#00000014';x.fillRect(M+Math.random()*W,M+Math.random()*H,2,2)}
- x.fillStyle='#ffffff0c';x.fillRect(M,M,250,H);x.fillStyle='#ffffff38';x.fillRect(M+250,M,2,H);
+ 
  x.lineWidth=1;x.strokeStyle='#8fe0b055';
  const L=[[59,0],[523,0],[519,15],[75,15]],S=[[59,0],[531,0],[515,15],[75,15]];
  for(const i of [0,1]){

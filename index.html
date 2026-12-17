@@ -24,14 +24,18 @@
  <canvas id="cv3" hidden></canvas>
  <label title="Força: arraste e solte">💥<br><input class="v" id="power" type="range" min="0" max="100" value="0" aria-label="Força"></label>
 </div>
+<div id="controls">
 <div class="bar">
  <button id="left" aria-label="Girar taco à esquerda">◀</button>
  <button id="right" aria-label="Girar taco à direita">▶</button>
  <div id="spin" role="slider" tabindex="0" aria-label="Ponto de contato na bola" aria-valuemin="-1" aria-valuemax="1" aria-valuenow="0"><i></i><b></b></div><small id="spinTxt">Centro</small>
+ </div>
+<div class="bar">
  <button id="girar" hidden aria-pressed="false" aria-label="Girar a mesa">⟳</button>
  <button id="view" aria-label="Alternar visão 2D ou 3D">3D</button>
  <button id="mute" aria-label="Ligar ou desligar o som"></button>
  <button id="again" hidden>Revanche</button>
+</div>
 </div>
 </main>
 <dialog id="dlg"><div id="table"></div><form method="dialog"><button>Fechar</button></form></dialog>

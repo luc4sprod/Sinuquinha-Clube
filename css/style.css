@@ -31,3 +31,8 @@ canvas{border-radius:14px;box-shadow:0 20px 45px #000e,0 0 30px #000a;max-height
 #spin i{right:68px;top:calc(29px + var(--y)*22px);width:32px;height:6px;border-radius:3px;background:linear-gradient(90deg,#5a321c,#ead6a8 80%,#3a7bd5);box-shadow:0 3px 5px #000a;transform:rotate(calc(var(--y)*-12deg))}
 #spinTxt{min-width:7.5em}
 #girar[aria-pressed=true]{background:#1f6b45;box-shadow:0 0 12px #5fd39a88}
+/* controles: tacada em uma linha, câmera e som em outra */
+#controls{display:flex;flex-direction:column;align-items:center;gap:10px}
+.bar button{min-width:48px;min-height:44px}
+@media(min-width:700px){#controls{flex-direction:row;gap:28px}}
+@media(max-width:699px){canvas{max-height:calc(100dvh - 295px)}}

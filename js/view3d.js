@@ -1,7 +1,8 @@
 // Visão 3D: só desenha. Física, regras e rede continuam em game.js.
 const View3D=(()=>{
  const tela=document.getElementById('cv3'),ov=document.createElement('canvas');
- let ativa=false,ren,cena,cam,texOv,tam='',vista='',giro=0,incl=0,girando=false,arrasto=null;
+ let ativa=false,ren,cena,cam,texOv,tam='',vista='',giro=0,dist=0,girando=false,arrasto=null;
+ const LIM=.45;
  const botao=document.getElementById('girar');
  const bolas=[];
  const textura=c=>{const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;return t};
@@ -74,16 +75,23 @@ const View3D=(()=>{
   const topo=add(plano,new THREE.MeshBasicMaterial({map:texOv,transparent:true,depthTest:false,depthWrite:false}),0,R,0);
   topo.renderOrder=1;
  }
- // gira em volta da mesa e afasta a câmera até ela caber
+ // câmera só na horizontal, com distância fixa (sem zoom ao girar)
+ function posicionar(d,a){
+  const emPe=innerHeight>innerWidth,el=emPe?1.05:.9,az=(emPe?-Math.PI/2:0)+a;
+  cam.position.set(d*Math.cos(el)*Math.sin(az),d*Math.sin(el),d*Math.cos(el)*Math.cos(az));
+  cam.lookAt(0,0,0);cam.updateMatrixWorld();
+ }
  function enquadrar(){
-  const emPe=innerHeight>innerWidth,a=(emPe?-Math.PI/2:0)+giro,el=incl||(emPe?1.05:.9);
-  let d=1500;
-  for(let k=0;k<5;k++){
-   cam.position.set(d*Math.cos(el)*Math.sin(a),d*Math.sin(el),d*Math.cos(el)*Math.cos(a));
-   cam.lookAt(0,0,0);cam.updateMatrixWorld();
-   let m=0;
-   for(const x of [-545,545])for(const z of [-295,295]){const p=new THREE.Vector3(x,20,z).project(cam);m=Math.max(m,Math.abs(p.x),Math.abs(p.y))}
-   d*=m/.96;
+  dist=0;
+  for(const a of [-LIM,-LIM/2,0,LIM/2,LIM]){
+   let d=1500;
+   for(let k=0;k<5;k++){
+    posicionar(d,a);
+    let m=0;
+    for(const x of [-545,545])for(const z of [-295,295]){const p=new THREE.Vector3(x,20,z).project(cam);m=Math.max(m,Math.abs(p.x),Math.abs(p.y))}
+    d*=m/.97;
+   }
+   dist=Math.max(dist,d);
   }
  }
  const api={
@@ -96,9 +104,10 @@ const View3D=(()=>{
   desenhar(lista){
    if(!tela.offsetParent&&tam)return;
    const emPe=innerHeight>innerWidth,w=Math.round(Math.min(innerWidth-64,1200)),
-    h=Math.round(Math.max(220,Math.min(innerHeight-235,emPe?w*2:w*.58)));
+    h=Math.round(Math.max(220,Math.min(innerHeight-(innerWidth<700?295:235),emPe?w*2:w*.58)));
    if(tam!==w+'x'+h){tam=w+'x'+h;vista='';ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
-   if(vista!==giro+'/'+incl){vista=giro+'/'+incl;enquadrar()}
+   if(!vista){enquadrar();vista=1}
+   posicionar(dist,giro);
    const agora=performance.now();
    for(const b of lista){
     const {m,s}=bolas[b.n],x=b.x-500,z=b.y-250,u=m.userData;
@@ -131,13 +140,12 @@ const View3D=(()=>{
  },true);
  tela.addEventListener('pointermove',e=>{
   if(!arrasto)return;
-  giro-=(e.clientX-arrasto[0])*.005;
-  incl=Math.min(1.5,Math.max(.6,(incl||(innerHeight>innerWidth?1.05:.9))+(e.clientY-arrasto[1])*.004));
+  giro=Math.max(-LIM,Math.min(LIM,giro-(e.clientX-arrasto[0])*.004));
   arrasto=[e.clientX,e.clientY];e.stopImmediatePropagation();
  },true);
  for(const k of ['pointerup','pointercancel'])tela.addEventListener(k,()=>arrasto=null,true);
  tela.addEventListener('contextmenu',e=>e.preventDefault());
- tela.addEventListener('dblclick',()=>{if(girando)giro=incl=0});
+ tela.addEventListener('dblclick',()=>{if(girando)giro=0});
  botao.onclick=()=>{girando=!girando;botao.setAttribute('aria-pressed',girando)};
  return api;
 })();
