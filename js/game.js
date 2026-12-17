@@ -1,4 +1,5 @@
-const $=id=>document.getElementById(id),cv=$('cv'),g=cv.getContext('2d');
+const $=id=>document.getElementById(id),cv=$('cv'),g2=cv.getContext('2d'),ov=View3D.ov.getContext('2d');
+let g=g2;
 const W=1000,H=500,M=45,R=12;
 const POCKETS=[[0,0],[500,-6],[1000,0],[0,500],[500,506],[1000,500]];
 const COL=['#f4efe2','#e9b915','#1d4fb8','#c92a22','#5b2a86','#e26a14','#14744a','#7d1f24','#151515'];
@@ -159,6 +160,7 @@ $('spin').onpointerdown=e=>{$('spin').setPointerCapture(e.pointerId);dot(e)};
 $('spin').onpointermove=dot;
 $('spin').onkeydown=e=>{if(e.key==='ArrowUp')setSpin(spin+.1);if(e.key==='ArrowDown')setSpin(spin-.1)};
 function point(e){
+ if(View3D.ativa)return View3D.ponto(e);
  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*cv.width/r.width,y=(e.clientY-r.top)*cv.height/r.height;
  return portrait?[y-M,590-x-M]:[x-M,y-M];
 }
@@ -173,10 +175,13 @@ function move(e){
 cv.onpointerdown=e=>{
  const [x,y]=point(e),c=st.balls[0];
  drag=st.hand&&Math.hypot(x-c.x,y-c.y)<R*3?'ball':'aim';
- cv.setPointerCapture(e.pointerId);lastA=Math.atan2(y-c.y,x-c.x);move(e);
+ e.target.setPointerCapture(e.pointerId);lastA=Math.atan2(y-c.y,x-c.x);move(e);
 };
 cv.onpointermove=move;
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
+for(const k of ['onpointerdown','onpointermove','onpointerup','onpointercancel'])$('cv3')[k]=cv[k];
+function vista(on){const ok=View3D.ligar(on,bg);cv.hidden=ok;$('view').textContent=ok?'2D':'3D';save('v3d',ok)}
+$('view').onclick=()=>vista(!View3D.ativa);
 
 // mesa desenhada uma única vez
 const bg=document.createElement('canvas');bg.width=W+2*M;bg.height=H+2*M;
@@ -248,11 +253,16 @@ function guide(){
 function draw(){
  const p=innerHeight>innerWidth;
  if(p!==portrait||cv.width!==(p?590:1090)){portrait=p;cv.width=p?590:1090;cv.height=p?1090:590}
+ if(View3D.ativa){
+  g=ov;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,bg.width,bg.height);g.translate(M,M);
+  efeitos();if(myTurn())guide();View3D.desenhar(st.balls);g=g2;
+ }else{
  g.setTransform(1,0,0,1,0,0);
  if(portrait){g.translate(590,0);g.rotate(Math.PI/2)}
  g.drawImage(bg,0,0);g.translate(M,M);
  st.balls.forEach(b=>b.in||ball(b));efeitos();
  if(myTurn())guide();
+ }
  for(const i of [0,1]){
   const gr=st.group[i];
   set('p'+i,st.names[i]+'\n'+(gr?`${gr}: ${left(gr)}`:'—'));
@@ -288,5 +298,6 @@ function loop(t){
  draw();requestAnimationFrame(loop);
 }
 st=newState();
+if(load('v3d',false))vista(true);
 if(location.hash){$('code').value=location.hash.slice(1);if(load('name',''))$('join').click()}
 requestAnimationFrame(loop);
