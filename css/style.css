@@ -17,3 +17,16 @@ input,button{font:inherit;color:var(--txt);background:var(--wood);border:1px sol
 canvas{max-width:calc(100vw - 64px);max-height:calc(100dvh - 210px);touch-action:none;border-radius:18px;box-shadow:0 12px 30px #000a}
 .v{writing-mode:vertical-lr;direction:rtl;width:34px;height:min(50dvh,320px);accent-color:var(--brass);touch-action:none}
 dialog{background:var(--bg);color:var(--txt);border:1px solid var(--brass);border-radius:12px}
+
+/* tema: feltro verde, madeira e fundo grafite */
+:root{--bg:#1d1d1f;--wood:#2d2d31;--brass:#5fd39a;--txt:#fff}
+body{font-family:Montserrat,sans-serif;text-shadow:0 1px 3px #000;background:radial-gradient(ellipse at 50% 35%,transparent 25%,#000 100%),repeating-linear-gradient(45deg,#ffffff07 0 2px,transparent 2px 10px),repeating-linear-gradient(-45deg,#ffffff07 0 2px,transparent 2px 10px),var(--bg)}
+#menu h1,#hud,.pl,#score{font-family:Poppins,sans-serif}
+input,button,.pl,dialog{box-shadow:0 4px 12px #000a}
+.pl{background:#26262a}.pl.turn{background:#1f6b45;box-shadow:0 0 16px #5fd39a66}
+canvas{border-radius:14px;box-shadow:0 20px 45px #000e,0 0 30px #000a;max-height:calc(100dvh - 235px)}
+#spin{--y:0;position:relative;width:64px;height:64px;margin-left:36px;border-radius:50%;touch-action:none;cursor:ns-resize;background:radial-gradient(circle at 35% 30%,#fff,#dfe3e6 45%,#7d858c);box-shadow:0 6px 14px #000c}
+#spin b,#spin i{position:absolute;transition:top .12s,transform .12s}
+#spin b{left:26px;top:calc(26px + var(--y)*22px);width:12px;height:12px;border-radius:50%;background:#d8262c;box-shadow:0 0 8px #ff4b4b}
+#spin i{right:68px;top:calc(29px + var(--y)*22px);width:32px;height:6px;border-radius:3px;background:linear-gradient(90deg,#5a321c,#ead6a8 80%,#3a7bd5);box-shadow:0 3px 5px #000a;transform:rotate(calc(var(--y)*-12deg))}
+#spinTxt{min-width:7.5em}
