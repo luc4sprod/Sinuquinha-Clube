@@ -92,12 +92,15 @@ function wire(c){
  });
  c.on('close',()=>{conn=null;st.msg='Adversário desconectou';status(st.msg)});
 }
+// TURN (opcional), para redes que bloqueiam a conexão direta entre os aparelhos.
+const TURN=[]; // ex.: {urls:'turn:servidor:3478',username:'usuario',credential:'senha'}
+const opcoes=()=>TURN.length?{config:{...peerjs.util.defaultConfig,iceServers:[...peerjs.util.defaultConfig.iceServers,...TURN]}}:undefined;
 function open(id,ready){
  peer?.destroy();conn=null;room=true;$('share').hidden=true;
- peer=id?new Peer(id):new Peer();
+ peer=new Peer(id||undefined,opcoes());
  const me_peer=peer;
  peer.once('open',ready);
- peer.on('disconnected',()=>{if(!me_peer.destroyed)me_peer.reconnect()});
+ peer.on('disconnected',()=>setTimeout(()=>{if(!me_peer.destroyed&&me_peer.disconnected)me_peer.reconnect()},3000));
  peer.on('error',e=>{st.msg='Erro de conexão: '+e.type;status(st.msg)});
 }
 const PRE='sinuca-clube-';
@@ -109,12 +112,14 @@ $('create').onclick=()=>{
   invite=link;$('share').hidden=false;
   status('Aguardando adversário. Envie o código '+code);
  });
- peer.on('connection',c=>{if(conn&&conn.open)c.on('open',()=>c.close());else wire(c)});
+ peer.on('connection',c=>{if(conn&&conn.open)c.on('open',()=>c.close());else{status('Convidado encontrado, conectando…');wire(c)}});
 };
 $('join').onclick=()=>{
  const code=$('code').value.trim().toLowerCase();if(!code)return;
  me=1;status('Conectando…');
  open(null,()=>wire(peer.connect(PRE+code,{reliable:true})));
+ const tentativa=peer;
+ setTimeout(()=>{if(peer===tentativa&&!conn)status('Não conectou. Quem criou a sala precisa estar com o jogo aberto na tela. Se estiver, a rede pode estar bloqueando a conexão. Toque em Entrar para tentar de novo.')},15000);
 };
 $('again').onclick=()=>{
  if(st.winner===null||(room&&!conn))return;
