@@ -281,7 +281,7 @@ const icon=()=>$('mute').textContent=Som.mudo?'🔇':'🔊';
 $('mute').onclick=()=>{Som.alternar();icon()};
 icon();
 $('share').onclick=()=>{
- if(navigator.share)navigator.share({title:'Sinuca do Clube',url:invite}).catch(()=>{});
+ if(navigator.share)navigator.share({title:'Sinuquinha Clube',url:invite}).catch(()=>{});
  else navigator.clipboard?.writeText(invite).then(()=>status('Link copiado'),()=>status(invite));
 };
 let last=0,acc=0;

@@ -36,3 +36,10 @@ canvas{border-radius:14px;box-shadow:0 20px 45px #000e,0 0 30px #000a;max-height
 .bar button{min-width:48px;min-height:44px}
 @media(min-width:700px){#controls{flex-direction:row;gap:28px}}
 @media(max-width:699px){canvas{max-height:calc(100dvh - 295px)}}
+/* página inicial */
+#menu{width:min(100%,640px);gap:9px}
+#menu>img{width:100%;height:auto;max-height:45dvh;object-fit:contain;margin-bottom:12px}
+#menu>:not(img){width:min(100%,340px);align-self:center}
+#menu input,#menu button{font-family:Poppins,sans-serif;font-weight:600;text-align:center;min-height:44px;background:#2e3d24;border:1px solid #ffffff40;border-radius:10px}
+#menu input::placeholder{color:#ffffff70}
+#menu p{margin:4px 0}

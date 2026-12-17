@@ -1,4 +1,4 @@
-# Sinuca do Clube
+# Sinuquinha Clube
 
 Sinuca bola 8 no navegador, para dois, com sala privada por código (WebRTC via PeerJS).
 
