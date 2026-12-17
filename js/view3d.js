@@ -1,9 +1,8 @@
 // Visão 3D: só desenha. Física, regras e rede continuam em game.js.
 const View3D=(()=>{
  const tela=document.getElementById('cv3'),ov=document.createElement('canvas');
- let ativa=false,ren,cena,cam,texOv,tam='',vista='',giro=0,dist=0,girando=false,arrasto=null;
- const LIM=.45;
- const botao=document.getElementById('girar');
+ let ativa=false,ren,cena,cam,texOv,tam='',dist=0,az=null,el=.85,arrasto=null,frente,verso;
+ const alvo={x:0,z:0};
  const bolas=[];
  const textura=c=>{const t=new THREE.CanvasTexture(c);t.minFilter=THREE.LinearFilter;return t};
  function pele(n){
@@ -71,43 +70,54 @@ const View3D=(()=>{
   disco.scale(1.6,1,1.6);
   const sombra=new THREE.MeshBasicMaterial({map:textura(sc),transparent:true,depthWrite:false});
   for(let n=0;n<16;n++)bolas[n]={m:add(esfera,new THREE.MeshPhongMaterial({map:pele(n),shininess:130,specular:0x999999}),0,R,0),s:add(disco,sombra,0,.5,0)};
+  // frente (verde) e verso (vermelho) da bola branca
+  const pino=cor=>add(new THREE.SphereGeometry(3.2,10,8),new THREE.MeshBasicMaterial({color:cor}),0,0,0);
+  frente=pino(0x39e57f);verso=pino(0xe0333a);
   ov.width=bg.width;ov.height=bg.height;texOv=textura(ov);
   const topo=add(plano,new THREE.MeshBasicMaterial({map:texOv,transparent:true,depthTest:false,depthWrite:false}),0,R,0);
   topo.renderOrder=1;
  }
- // câmera só na horizontal, com distância fixa (sem zoom ao girar)
  function posicionar(d,a){
-  const emPe=innerHeight>innerWidth,el=emPe?1.05:.9,az=(emPe?-Math.PI/2:0)+a;
-  cam.position.set(d*Math.cos(el)*Math.sin(az),d*Math.sin(el),d*Math.cos(el)*Math.cos(az));
-  cam.lookAt(0,0,0);cam.updateMatrixWorld();
+  cam.position.set(alvo.x+d*Math.cos(el)*Math.sin(a),d*Math.sin(el),alvo.z+d*Math.cos(el)*Math.cos(a));
+  cam.lookAt(alvo.x,0,alvo.z);cam.updateMatrixWorld();
  }
+ // distância fixa por tamanho de tela, medida com a mesa vista pelo comprimento
  function enquadrar(){
-  dist=0;
-  for(const a of [-LIM,-LIM/2,0,LIM/2,LIM]){
-   let d=1500;
-   for(let k=0;k<5;k++){
-    posicionar(d,a);
-    let m=0;
-    for(const x of [-545,545])for(const z of [-295,295]){const p=new THREE.Vector3(x,20,z).project(cam);m=Math.max(m,Math.abs(p.x),Math.abs(p.y))}
-    d*=m/.97;
-   }
-   dist=Math.max(dist,d);
+  const antes=el;el=.85;alvo.x=alvo.z=0;
+  let d=1500;
+  for(let k=0;k<5;k++){
+   posicionar(d,-Math.PI/2);
+   let m=0;
+   for(const x of [-545,545])for(const z of [-295,295]){const p=new THREE.Vector3(x,20,z).project(cam);m=Math.max(m,Math.abs(p.x),Math.abs(p.y))}
+   d*=m/.97;
   }
+  dist=d;el=antes;
+ }
+ // a câmera fica atrás da bola branca, olhando no sentido da tacada
+ function seguir(){
+  const c=st.balls[0],dx=Math.cos(aim),dy=Math.sin(aim),meta=Math.atan2(-dx,-dy);
+  if(az===null)az=meta;
+  az+=Math.atan2(Math.sin(meta-az),Math.cos(meta-az))*.15;
+  if(!moving&&arrasto?.eixo!=='bola'){
+   const d=Math.min(dx?((dx>0?W:0)-c.x)/dx:9999,dy?((dy>0?H:0)-c.y)/dy:9999);
+   alvo.x+=((c.x+dx*d/2-500)*.6-alvo.x)*.08;alvo.z+=((c.y+dy*d/2-250)*.6-alvo.z)*.08;
+  }
+  posicionar(dist,az);
+  for(const [m,s] of [[frente,1],[verso,-1]]){m.visible=myTurn()&&!c.in;m.position.set(c.x-500+s*dx*R*.8,R*1.6,c.y-250+s*dy*R*.8)}
  }
  const api={
   ov,
   get ativa(){return ativa},
   ligar(on,bg){
    try{if(on&&!ren)init(bg);ativa=on}catch(e){console.warn('3D indisponível',e);ren=null;ativa=false}
-   tela.hidden=!ativa;botao.hidden=!ativa;tam=vista='';return ativa;
+   tela.hidden=!ativa;tam='';az=null;return ativa;
   },
   desenhar(lista){
    if(!tela.offsetParent&&tam)return;
    const emPe=innerHeight>innerWidth,w=Math.round(Math.min(innerWidth-64,1200)),
     h=Math.round(Math.max(220,Math.min(innerHeight-(innerWidth<700?295:235),emPe?w*2:w*.58)));
-   if(tam!==w+'x'+h){tam=w+'x'+h;vista='';ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
-   if(!vista){enquadrar();vista=1}
-   posicionar(dist,giro);
+   if(tam!==w+'x'+h){tam=w+'x'+h;dist=0;ren.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+   if(!dist)enquadrar();
    const agora=performance.now();
    for(const b of lista){
     const {m,s}=bolas[b.n],x=b.x-500,z=b.y-250,u=m.userData;
@@ -124,7 +134,7 @@ const View3D=(()=>{
      if(k===1)m.visible=u.viva=false;
     }
    }
-   texOv.needsUpdate=true;ren.render(cena,cam);
+   seguir();texOv.needsUpdate=true;ren.render(cena,cam);
   },
   ponto(e){
    const r=tela.getBoundingClientRect(),raio=new THREE.Raycaster(),p=new THREE.Vector3();
@@ -133,19 +143,21 @@ const View3D=(()=>{
    return[p.x+500,p.z+250];
   }
  };
- // girar: arraste fora da mesa, com o botão direito, ou em qualquer ponto com ⟳ ligado
- tela.addEventListener('pointerdown',e=>{
-  const [x,y]=api.ponto(e);
-  if(girando||e.button===2||x<-M||x>W+M||y<-M||y>H+M){arrasto=[e.clientX,e.clientY];tela.setPointerCapture(e.pointerId);e.stopImmediatePropagation()}
- },true);
- tela.addEventListener('pointermove',e=>{
+ // arrastar para os lados gira a mira (e a câmera); para cima/baixo inclina
+ tela.onpointerdown=e=>{
+  const [x,y]=api.ponto(e),c=st.balls[0];
+  arrasto={x:e.clientX,y:e.clientY,eixo:st.hand&&myTurn()&&Math.hypot(x-c.x,y-c.y)<R*3?'bola':''};
+  tela.setPointerCapture(e.pointerId);
+ };
+ tela.onpointermove=e=>{
   if(!arrasto)return;
-  giro=Math.max(-LIM,Math.min(LIM,giro-(e.clientX-arrasto[0])*.004));
-  arrasto=[e.clientX,e.clientY];e.stopImmediatePropagation();
- },true);
- for(const k of ['pointerup','pointercancel'])tela.addEventListener(k,()=>arrasto=null,true);
- tela.addEventListener('contextmenu',e=>e.preventDefault());
- tela.addEventListener('dblclick',()=>{if(girando)giro=0});
- botao.onclick=()=>{girando=!girando;botao.setAttribute('aria-pressed',girando)};
+  if(arrasto.eixo==='bola'){drag='ball';move(e);return}
+  const dx=e.clientX-arrasto.x,dy=e.clientY-arrasto.y;
+  if(!arrasto.eixo){if(Math.hypot(dx,dy)<6)return;arrasto.eixo=Math.abs(dx)>Math.abs(dy)?'x':'y'}
+  if(arrasto.eixo==='y')el=Math.min(1.55,Math.max(.45,el+dy*.005));
+  else if(!moving)aim+=dx*.003;
+  arrasto.x=e.clientX;arrasto.y=e.clientY;
+ };
+ tela.onpointerup=tela.onpointercancel=()=>{arrasto=null;drag=null};
  return api;
 })();

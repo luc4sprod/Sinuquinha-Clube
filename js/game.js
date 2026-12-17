@@ -22,7 +22,7 @@ const left=t=>st.balls.filter(b=>b.n&&b.n!==8&&!b.in&&type(b.n)===t).length;
 const myTurn=()=>!moving&&st.winner===null&&(conn?st.turn===me:!room);
 
 function fire(s){
- Som.tocar('tacada',.7);
+ Som.tocar('tacada',.7);aim=Math.atan2(s.vy,s.vx);
  const c=st.balls[0];c.x=s.x;c.y=s.y;c.vx=s.vx;c.vy=s.vy;c.in=false;
  shot={first:null,potted:[],spin:s.spin,dx:s.vx,dy:s.vy,local:s.local};
  moving=true;st.hand=false;
@@ -179,7 +179,6 @@ cv.onpointerdown=e=>{
 };
 cv.onpointermove=move;
 cv.onpointerup=cv.onpointercancel=()=>drag=null;
-for(const k of ['onpointerdown','onpointermove','onpointerup','onpointercancel'])$('cv3')[k]=cv[k];
 function vista(on){const ok=View3D.ligar(on,bg);cv.hidden=ok;$('view').textContent=ok?'2D':'3D';save('v3d',ok)}
 $('view').onclick=()=>vista(!View3D.ativa);
 
