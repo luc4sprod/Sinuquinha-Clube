@@ -10,12 +10,38 @@ $('name').value=load('name','');
 const myName=()=>$('name').value.trim()||'Jogador';
 $('name').onchange=()=>save('name',myName());
 
-function newState(turn=0,names=[myName(),'Adversário']){
- const order=[1,9,2,10,8,3,11,7,14,4,5,13,15,6,12],balls=[{n:0,x:250,y:250}];
- let k=0;
- for(let c=0;c<5;c++)for(let r=0;r<=c;r++)balls.push({n:order[k++],x:720+c*R*1.75,y:250+(r-c/2)*R*2.02});
+const embaralhar=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const fmt=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+function newState(turn=0,names=[myName(),'Adversário'],solo=false){
+ // armação oficial: 8 no centro, uma lisa e uma listrada nos cantos de trás, o resto sorteado
+ const li=embaralhar([1,2,3,4,5,6,7]),ls=embaralhar([9,10,11,12,13,14,15]),ordem=Array(15).fill(0);
+ ordem[4]=8;[ordem[10],ordem[14]]=embaralhar([li.pop(),ls.pop()]);
+ const resto=embaralhar([...li,...ls]);
+ for(let i=0;i<15;i++)if(!ordem[i])ordem[i]=resto.pop();
+ const folga=()=>Math.random()-.5; // nenhuma armação é perfeita: cada bola fica até 0,5 px fora do lugar
+ const balls=[{n:0,x:250,y:250}];let k=0;
+ for(let c=0;c<5;c++)for(let r=0;r<=c;r++)balls.push({n:ordem[k++],x:720+c*R*1.75+folga(),y:250+(r-c/2)*R*2.02+folga()});
  balls.forEach(b=>Object.assign(b,{vx:0,vy:0,in:false}));
- return{id:Date.now()+'-'+Math.random().toString(36).slice(2,7),balls,turn,names,group:[null,null],hand:false,brk:true,winner:null,msg:'Saída'};
+ return{id:Date.now()+'-'+Math.random().toString(36).slice(2,7),balls,turn,names,group:[null,null],hand:false,brk:true,winner:null,msg:solo?'Encaçape todas as bolas':'Saída',solo,tacadas:0,t0:Date.now(),t1:0};
+}
+function resolverSolo(){
+ const c=st.balls[0],resto=st.balls.filter(b=>b.n&&!b.in).length,falta=c.in;
+ st.tacadas++;
+ if(falta)Object.assign(c,{in:false,x:250,y:250});
+ st.hand=falta&&resto>0;
+ if(!resto){
+  st.winner=0;st.t1=Date.now();st.t=Math.round((st.t1-st.t0)/1000);
+  const r=load('solo',null);
+  st.novo=!r||st.tacadas<r.tacadas||(st.tacadas===r.tacadas&&st.t<r.tempo);
+  if(st.novo)save('solo',{tacadas:st.tacadas,tempo:st.t});
+ }
+ st.msg=resto?(falta?'Branca na caçapa. Bola na mão':resto+(resto>1?' bolas restantes':' bola restante')):'Mesa limpa!';
+}
+function fim(){
+ const s=st.solo,eu=conn?st.winner===me:null;
+ $('fim').className=s||eu===null?'':eu?'v':'d';
+ set('fimT',s?'Mesa limpa!':eu===null?st.names[st.winner]+' venceu!':eu?'Vitória!':'Derrota');
+ set('fimP',s?`${st.tacadas} ${st.tacadas===1?'tacada':'tacadas'} · ${fmt(st.t)}${st.novo?' · Novo recorde!':''}`:st.msg);
 }
 const type=n=>n<8?'lisas':'listradas';
 const left=t=>st.balls.filter(b=>b.n&&b.n!==8&&!b.in&&type(b.n)===t).length;
@@ -37,20 +63,29 @@ function step(){
   if(b.x<R||b.x>W-R){b.x=b.x<R?R:W-R;b.vx*=-.85;Som.tocar('tabela',Math.abs(b.vx)/5)}
   if(b.y<R||b.y>H-R){b.y=b.y<R?R:H-R;b.vy*=-.85;Som.tocar('tabela',Math.abs(b.vy)/5)}
  }
+ // colisões: iteração tipo Gauss-Seidel. Os pares que se tocam são ordenados do mais encavalado
+ // ao menos e resolvidos 3 vezes por passo, para a energia se propagar pela armação
+ const par=[];
  for(let i=0;i<B.length;i++)for(let j=i+1;j<B.length;j++){
   const a=B[i],b=B[j];if(a.in||b.in)continue;
-  const dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy);
-  if(!d||d>=2*R)continue;
-  const nx=dx/d,ny=dy/d,o=(2*R-d)/2;
-  a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o;
-  const p=((a.vx-b.vx)*nx+(a.vy-b.vy)*ny)*.98;
-  if(p<=0)continue;
-  Som.tocar('bola',p/4);
-  a.vx-=p*nx;a.vy-=p*ny;b.vx+=p*nx;b.vy+=p*ny;
-  if(a.n===0&&shot.first===null){shot.first=b.n;a.vx+=shot.dx*shot.spin*.35;a.vy+=shot.dy*shot.spin*.35}
+  const f=4*R*R-((b.x-a.x)**2+(b.y-a.y)**2);
+  if(f>0)par.push([f,a,b]);
  }
+ if(par.length){par.sort((u,v)=>v[0]-u[0]);for(let k=0;k<3;k++)for(const [,a,b] of par)choque(a,b)}
+}
+function choque(a,b){
+ const dx=b.x-a.x,dy=b.y-a.y,d=Math.sqrt(dx*dx+dy*dy);
+ if(!d||d>=2*R)return;
+ const nx=dx/d,ny=dy/d,o=(2*R-d)/2;
+ a.x-=nx*o;a.y-=ny*o;b.x+=nx*o;b.y+=ny*o;
+ const p=((a.vx-b.vx)*nx+(a.vy-b.vy)*ny)*.97;
+ if(p<=0)return;
+ a.vx-=p*nx;a.vy-=p*ny;b.vx+=p*nx;b.vy+=p*ny;
+ Som.tocar('bola',p/4);
+ if(a.n===0&&shot.first===null){shot.first=b.n;a.vx+=shot.dx*shot.spin*.35;a.vy+=shot.dy*shot.spin*.35}
 }
 function resolve(){
+ if(st.solo)return resolverSolo();
  const me_=st.turn,op=1-me_,{first,potted}=shot,c=st.balls[0];
  const g0=st.group[me_],before=g0?left(g0)+potted.filter(n=>n&&n!==8&&type(n)===g0).length:7;
  let foul=c.in?'branca na caçapa':first===null?'não tocou em nenhuma bola':
@@ -58,7 +93,7 @@ function resolve(){
   !g0&&!st.brk&&first===8?'tocou primeiro na 8':null;
  if(potted.includes(8)){
   if(st.brk){const b=st.balls.find(b=>b.n===8);Object.assign(b,{in:false,x:750,y:250});while(st.balls.some(o=>o!==b&&!o.in&&Math.hypot(o.x-b.x,o.y-b.y)<2*R))b.x-=R}
-  else{st.winner=g0&&!before&&!foul?me_:op;st.msg=st.names[st.winner]+' venceu!';record();return}
+  else{st.winner=g0&&!before&&!foul?me_:op;st.msg=st.names[st.winner]+' venceu! '+(st.winner===me_?'Encaçapou a 8.':st.names[me_]+' encaçapou a 8 fora de hora.');record();return}
  }
  const obj=potted.filter(n=>n&&n!==8);
  if(!st.group[me_]&&!st.brk&&!foul&&obj.length){st.group[me_]=type(obj[0]);st.group[op]=obj[0]<8?'listradas':'lisas'}
@@ -123,12 +158,15 @@ $('join').onclick=()=>{
 };
 $('again').onclick=()=>{
  if(st.winner===null||(room&&!conn))return;
- st=newState(1-st.winner,st.names);send({t:'sync',state:st});
+ st=newState(st.solo?0:1-st.winner,st.names,st.solo);send({t:'sync',state:st});
 };
 function leave(){
  peer?.destroy();peer=null;conn=null;$('share').hidden=true;room=false;me=0;moving=false;pending=null;st=newState();
 }
-$('local').onclick=()=>{leave();status('');show(true)};
+$('local').onclick=()=>$('modo').showModal();
+$('dois').onclick=()=>{$('modo').close();leave();status('');show(true)};
+$('solo').onclick=()=>{$('modo').close();leave();st=newState(0,[myName(),''],true);status('');show(true)};
+$('fimMenu').onclick=()=>$('back').click();
 $('back').onclick=()=>{
  if(st.winner===null&&!confirm('Sair da partida?'))return;
  leave();status('');show(false);
@@ -140,6 +178,8 @@ $('rank').onclick=()=>{
  const rows=Object.entries(s).sort((a,b)=>b[1][0]-a[1][0]);
  for(const [n,[v,d]] of rows){const p=document.createElement('p');p.textContent=`${n}: ${v} vitórias, ${d} derrotas`;$('table').append(p)}
  if(!rows.length)$('table').textContent='Nenhuma partida terminada ainda.';
+ const sr=load('solo',null);
+ if(sr){const p=document.createElement('p');p.textContent=`1 jogador, mesa limpa: ${sr.tacadas} tacadas em ${fmt(sr.tempo)}`;$('table').append(p)}
  $('dlg').showModal();
 };
 
@@ -267,14 +307,22 @@ function draw(){
  st.balls.forEach(b=>b.in||ball(b));efeitos();
  if(myTurn())guide();
  }
- for(const i of [0,1]){
-  const gr=st.group[i];
-  set('p'+i,st.names[i]+'\n'+(gr?`${gr}: ${left(gr)}`:'—'));
-  $('p'+i).classList.toggle('turn',st.winner===null&&st.turn===i);
+ if(st.solo){
+  const resto=st.balls.filter(b=>b.n&&!b.in).length;
+  set('p0',st.names[0]+'\n'+resto+(resto===1?' bola':' bolas'));set('p1','Tacadas\n'+st.tacadas);
+  $('p0').classList.remove('turn');$('p1').classList.remove('turn');
+  set('score',fmt(Math.round(((st.winner===null?Date.now():st.t1)-st.t0)/1000)));
+ }else{
+  for(const i of [0,1]){
+   const gr=st.group[i];
+   set('p'+i,st.names[i]+'\n'+(gr?`${gr}: ${left(gr)}`:'—'));
+   $('p'+i).classList.toggle('turn',st.winner===null&&st.turn===i);
+  }
+  set('score',`${wins(0)} x ${wins(1)}`);
  }
- set('score',`${wins(0)} x ${wins(1)}`);
  set('hud',st.msg);
- $('again').hidden=st.winner===null;
+ $('fim').hidden=st.winner===null;
+ if(st.winner!==null)fim();
 }
 const wins=i=>hist.filter(h=>h.a===st.names[i]&&h.b===st.names[1-i]).length;
 function set(id,t){const el=$(id);if(el.dataset.t!==t){el.dataset.t=t;el.innerText=t}}
