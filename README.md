@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://luc4sprod.github.io/sinuca/"><b>▶ Jogar agora</b></a>
+  <a href="https://luc4sprod.github.io/Sinuquinha-Clube"><b>▶ Jogar agora</b></a>
 </p>
 
 ---
